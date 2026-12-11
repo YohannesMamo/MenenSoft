@@ -35,5 +35,13 @@ else:
     DATABASE_URL = f"postgresql+psycopg2://{db_user}:{db_pass}@{db_host}:{db_port}/{db_name}"
 
 # 4. Spin up the engine
-engine = create_engine(DATABASE_URL)
+# pool_pre_ping: cloud databases silently drop idle connections; without a
+# pre-ping check the first request after an idle period fails with a stale
+# connection error. connect_timeout keeps a dead host from hanging a request.
+engine = create_engine(
+    DATABASE_URL,
+    pool_pre_ping=True,
+    pool_recycle=300,
+    connect_args={"connect_timeout": 10},
+)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)

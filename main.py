@@ -143,3 +143,24 @@ app.include_router(payments.router, prefix="/api/payments", tags=["Payments"])
 @app.get("/")
 async def root():
     return {"message": "MERP Student Assistant API"}
+
+
+@app.get("/health")
+async def health():
+    """Liveness + database reachability probe (no secrets are exposed)."""
+    from sqlalchemy import text
+    from database import engine
+
+    payload = {"status": "ok", "database": "ok"}
+    try:
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+    except Exception as exc:
+        payload["status"] = "degraded"
+        payload["database"] = "error"
+        payload["dbError"] = type(exc).__name__
+        orig = getattr(exc, "orig", None)
+        code = getattr(orig, "pgcode", None)
+        if code:
+            payload["sqlstate"] = code
+    return payload
